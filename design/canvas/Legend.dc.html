@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Bloom legend</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Pixelify+Sans:wght@500;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 100%; height: 100%; min-height: 270px; box-sizing: border-box; padding: 26px 40px; display: flex; gap: 48px; align-items: center; background: #0b101e; border-top: 1px solid #1f2a40; font-family: Inter, system-ui, sans-serif; color: #e9f0e4">
+<div style="flex-grow: 1; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+<h2 style="margin: 0; font-size: 16px; font-weight: 500; text-transform: uppercase; letter-spacing: 1.5px; color: #a3b0c2">How it works</h2>
+<div style="display: flex; align-items: center; flex-wrap: wrap; gap: 10px 14px">
+<sc-for list="{{wheel}}" as="c" hint-placeholder-count="6">
+<div style="display: flex; align-items: center; gap: 8px">
+<svg width="22" height="22" viewBox="0 0 20 20" aria-hidden="true"><path d="{{c.glyph}}" fill="{{c.color}}"></path></svg>
+<span style="font-size: 20px; font-weight: 600; color: {{c.color}}">{{c.name}}</span>
+<sc-if value="{{c.arrow}}" hint-placeholder-val="{{ true }}"><span aria-hidden="true" style="font-size: 20px; color: #5d6b82; padding-left: 6px">→</span></sc-if>
+</div>
+</sc-for>
+<span style="font-size: 17px; color: #a3b0c2">→ back to green</span>
+</div>
+<p style="margin: 0; font-size: 18px; line-height: 1.4; color: #c4cfbf">Each species eats one colour and leaves the next one behind. Light feeds anyone, slowly.</p>
+<div style="display: flex; flex-wrap: wrap; gap: 8px 28px; font-size: 16px; color: #a3b0c2">
+<span style="display: flex; align-items: center; gap: 8px"><span style="width: 16px; height: 16px; box-sizing: border-box; border: 3px solid #686e6c; background: #3b4a3a"></span>Grey rim: bot</span>
+<span style="display: flex; align-items: center; gap: 8px"><span style="width: 16px; height: 16px; border-radius: 50%; background: #ffffff; box-shadow: 0 0 0 3px #48a0ff"></span>Glowing spring: vent</span>
+<span style="display: flex; align-items: center; gap: 8px"><span style="width: 16px; height: 16px; background: #2f7a32; box-shadow: inset 4px 4px 0 #ff9c40"></span>Flower colour: what a species eats</span>
+</div>
+</div>
+<div style="width: 400px; flex-shrink: 0; box-sizing: border-box; padding: 22px 24px; border-radius: 12px; background: #151e34; border: 1px solid #2a3a5c; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; align-items: center; gap: 10px">
+<svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3l8 14H2Z" fill="#b080ff"></path></svg>
+<span style="font-size: 15px; font-weight: 600; text-transform: uppercase; letter-spacing: 1.5px; color: #b080ff">Niche of the moment</span>
+</div>
+<p style="margin: 0; font-size: 22px; line-height: 1.35">Purple is piling up around the north-east vent. Nobody eats it yet.</p>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":270}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const WHEEL = [
+      ['Green', '#68d65c', 'M10 3a7 7 0 1 0 0.001 0Z'],
+      ['Blue', '#48a0ff', 'M4 4h12v12H4Z'],
+      ['Purple', '#b080ff', 'M10 3l8 14H2Z'],
+      ['Red', '#ff5660', 'M10 2l8 8-8 8-8-8Z'],
+      ['Orange', '#ff9c40', 'M6 3h8l4 7-4 7H6l-4-7Z'],
+      ['Yellow', '#ffda50', 'M10 2l2.4 5.2 5.6.6-4.2 3.8 1.2 5.6L10 14.4 5 17.2l1.2-5.6L2 7.8l5.6-.6Z'],
+    ];
+    return {
+      wheel: WHEEL.map(([name, color, glyph], i) => ({ name, color, glyph, arrow: i < WHEEL.length - 1 })),
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -17,6 +17,7 @@ Game rules and vocabulary: `food-web-concept.md` (§3 glossary, §11 screens). U
 | The three surfaces (big screen, phone, admin): goals, layout, constraints | [references/surfaces.md](references/surfaces.md) |
 | `BloomApi` facade, the mock world, data shapes | [references/api-facade.md](references/api-facade.md) |
 | Accessibility rules and how to check them | [references/accessibility.md](references/accessibility.md) |
+| Design system: colour roles, type, glyphs, map components, big-screen layout | `references/design-system.md` |
 | Tokens (CSS custom properties, the only place with literal colours) | `web/src/lib/styles/tokens.css` |
 | Token values for canvas code (read from CSS once, cached) | `web/src/lib/theme/` |
 | Shared components | `web/src/lib/ui/<group>/<Name>.svelte` |
@@ -41,6 +42,7 @@ If a path does not exist yet, create it with this layout the first time it is ne
 | World map, resource heatmaps, history graph | **Canvas 2D, own code** (`web/src/lib/render/`). No game engine, no chart library |
 | Live updates | Svelte 5 runes over the `BloomApi` subscription |
 | Everything presentational | Own components |
+| Fonts | **Young Serif** (display) + **Atkinson Hyperlegible Next** (body), self-hosted: `web/src/lib/styles/fonts.css`, files in `web/static/fonts/` (OFL licences alongside) |
 
 Anything not in this table (QR code generator, chart lib, icons, fonts, animation…) needs the user's approval first. When approved, add it here **and** to the allowlist in `scripts/check-ui.sh`. Banned: Tailwind, shadcn-svelte, React libraries, icon sets, game engines (Pixi, Phaser, Three).
 

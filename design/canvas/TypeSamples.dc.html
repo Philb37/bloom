@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Bloom type samples</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;700&family=Caprasimo&family=Climate+Crisis&family=Familjen+Grotesk:wght@400;700&family=Funnel+Display:wght@400;800&family=Gluten:wght@400;700&family=JetBrains+Mono:wght@400;800&family=Major+Mono+Display&family=Martian+Mono:wght@400;800&family=Public+Sans:wght@400;800&family=Recursive:wght,CASL@300..1000,0..1&family=Red+Hat+Display:wght@400;800&family=Rethink+Sans:wght@400;800&family=Schibsted+Grotesk:wght@400;800&family=Shantell+Sans:wght@400;700&family=Sour+Gummy:wght@400;700&family=Tilt+Neon&family=Young+Serif&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 1920px; box-sizing: border-box; padding: 80px; display: flex; flex-direction: column; gap: 40px; background: #e9e6dc; font-family: system-ui, sans-serif; color: #1f2a23">
+<div style="display: flex; flex-direction: column; gap: 10px">
+<h1 style="margin: 0; font-size: 52px; font-weight: 700; line-height: 1.1">Type samples for Bloom</h1>
+<p style="margin: 0; font-size: 21px; line-height: 1.45; max-width: 1200px; color: #4d5a50">Each card shows the font on the dark mode (title, countdown) and on the light mode (tagline, a leaderboard row, a map label). The labels on the cards stay in the system font so they are easy to compare.</p>
+</div>
+<sc-for list="{{groups}}" as="grp" hint-placeholder-count="3">
+<div style="display: flex; flex-direction: column; gap: 20px">
+<div style="display: flex; align-items: baseline; gap: 16px">
+<h2 style="margin: 0; font-size: 30px; font-weight: 700">{{grp.title}}</h2>
+<span style="font-size: 18px; color: #4d5a50">{{grp.sub}}</span>
+</div>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 40px">
+<sc-for list="{{grp.fonts}}" as="f" hint-placeholder-count="4">
+<div style="border-radius: 16px; overflow: hidden; background: #f4efe3; box-shadow: 0 1px 0 rgba(0,0,0,0.06); display: flex; flex-direction: column">
+<div style="background: #14283f; color: #eef5f0; padding: 22px 24px 20px; display: flex; flex-direction: column; gap: 6px">
+<div style="display: flex; justify-content: space-between; gap: 8px; font-family: system-ui, sans-serif; font-size: 14px; color: #aebdd0"><span style="font-weight: 700">{{f.name}}</span><span>{{f.tag}}</span></div>
+<div style="font-family: {{f.css}}; font-weight: {{f.w}}; font-variation-settings: {{f.vs}}; font-size: 66px; line-height: 1.05; color: #b6f8d6; white-space: nowrap">Bloom</div>
+<div style="font-family: {{f.css}}; font-weight: {{f.w}}; font-variation-settings: {{f.vs}}; font-size: 34px; line-height: 1.1; color: #ffe939; font-variant-numeric: tabular-nums">05:42:10</div>
+</div>
+<div style="padding: 18px 24px 22px; display: flex; flex-direction: column; gap: 12px; font-family: {{f.css}}; font-variation-settings: {{f.vs}}">
+<div style="font-size: 21px; line-height: 1.3; font-weight: 400">Grow a species. Feed the world.</div>
+<div style="display: flex; align-items: center; gap: 10px; font-size: 20px; font-weight: {{f.w}}"><span style="color: #535f55">1</span><span style="width: 14px; height: 14px; border-radius: 50%; background: #0f3bb7; flex-shrink: 0"></span><span style="flex-grow: 1">mossbyte</span><span style="font-variant-numeric: tabular-nums">12.4%</span></div>
+<div style="align-self: flex-start; display: flex; align-items: center; gap: 8px; padding: 5px 14px 5px 10px; border-radius: 999px; background: #ffffff; border: 1px solid #ddd2bb; font-size: 15px; font-weight: {{f.w}}"><svg width="13" height="13" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2l2.4 5.2 5.6.6-4.2 3.8 1.2 5.6L10 14.4 5 17.2l1.2-5.6L2 7.8l5.6-.6Z" fill="#d0c047" stroke="#2c382e" stroke-width="1"></path></svg>Niche: yellow</div>
+<div style="font-family: system-ui, sans-serif; font-size: 14px; line-height: 1.4; color: #535f55">{{f.note}}</div>
+</div>
+</div>
+</sc-for>
+</div>
+</div>
+</sc-for>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":3240}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const f = (name, css, w, tag, note, vs) => ({ name, css, w, tag, note, vs: vs || 'normal' });
+    return {
+      groups: [
+        {
+          title: 'Eccentric', sub: 'For the title, big numbers and moments, not for long text',
+          fonts: [
+            f('Tilt Neon', "'Tilt Neon', sans-serif", 400, 'neon tubes', 'Drawn like bent neon. Made for the glowing dark mode.'),
+            f('Climate Crisis', "'Climate Crisis', sans-serif", 400, 'heavy, variable', 'Its letters thin out along a "year" axis, built for climate data. An ecology statement.'),
+            f('Young Serif', "'Young Serif', serif", 400, 'warm serif', 'Old-style warmth, like the captions on botanical plates. Suits the light mode.'),
+            f('Caprasimo', "'Caprasimo', serif", 400, 'chunky soft serif', 'Round and friendly, very readable big from across the hall.'),
+            f('Gluten', "'Gluten', sans-serif", 700, 'wobbly, organic', 'Soft wobbly strokes that feel grown rather than drawn.'),
+            f('Shantell Sans', "'Shantell Sans', sans-serif", 700, 'marker handwriting', 'Looks hand-written by the staff. Nice for the niche tag and notes.'),
+            f('Recursive Casual', "'Recursive', sans-serif", 800, 'casual, from a code font', 'A brush-like sans from a family that also has a code mono. A wink to developers.', "'CASL' 1"),
+            f('Major Mono Display', "'Major Mono Display', monospace", 400, 'strange geometric', 'Lab-instrument feel. Very distinctive, hard to read in small sizes.'),
+            f('Sour Gummy', "'Sour Gummy', sans-serif", 700, 'soft, bouncy', 'Approachable and playful without being childish.'),
+            f('Funnel Display', "'Funnel Display', sans-serif", 800, 'cut-corner grotesk', 'Distinctive but sober. Used on the dark and light boards for now.'),
+          ],
+        },
+        {
+          title: 'Workhorses', sub: 'For panels, labels and the phone: legible, not the usual defaults',
+          fonts: [
+            f('Atkinson Hyperlegible Next', "'Atkinson Hyperlegible Next', sans-serif", 700, 'legibility first', 'Designed for low-vision readers: letters that are easy to confuse (I l 1, O 0) are made distinct. Best pick for reading from 3 m.'),
+            f('Schibsted Grotesk', "'Schibsted Grotesk', sans-serif", 800, 'newsroom grotesk', 'Sharp and confident, made for a news site.'),
+            f('Familjen Grotesk', "'Familjen Grotesk', sans-serif", 700, 'quirky grotesk', 'Neutral at a distance, small odd details up close.'),
+            f('Red Hat Display', "'Red Hat Display', sans-serif", 800, 'open-source tech', 'Familiar to developers, wide and clear.'),
+            f('Public Sans', "'Public Sans', sans-serif", 800, 'civic, neutral', 'Made for government services: plain and very readable.'),
+            f('Rethink Sans', "'Rethink Sans', sans-serif", 800, 'clean geometric', 'Clean with a slight personality, good at small sizes.'),
+          ],
+        },
+        {
+          title: 'Monospace', sub: 'For countdown, shares and numbers, a nod to the developer audience',
+          fonts: [
+            f('JetBrains Mono', "'JetBrains Mono', monospace", 800, 'the IDE mono', 'Instantly familiar to the audience. Numbers line up perfectly.'),
+            f('Martian Mono', "'Martian Mono', monospace", 800, 'wide technical', 'Wide and technical, makes the countdown feel like an instrument.'),
+          ],
+        },
+      ],
+    };
+  }
+}
+</script>
+</body>
+</html>

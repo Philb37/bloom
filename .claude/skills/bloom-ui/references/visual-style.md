@@ -1,6 +1,6 @@
 # Visual style
 
-Exploration canvas: https://claude.ai/artifact/4bBESa7giMp7an6DmPq81f (top row: the three candidate looks; bottom: the first pixel-art try, rejected).
+Exploration canvas: https://claude.ai/artifact/4bBESa7giMp7an6DmPq81f (newest iteration at the top; the first pixel-art try, rejected, at the bottom). The resulting spec: `design-system.md`.
 
 ## Agreed principles (apply to any look)
 
@@ -12,7 +12,7 @@ Exploration canvas: https://claude.ai/artifact/4bBESa7giMp7an6DmPq81f (top row: 
 6. **Light, not murky.** Avoid low-lightness, earthy, desaturated palettes (they read as dark and "old"). Dark backgrounds are allowed only with luminous colours on them.
 7. **Glyphs with wheel colours** everywhere a resource colour carries meaning: green ● circle, blue ■ square, purple ▲ triangle, red ◆ diamond, orange ⬢ hexagon, yellow ★ star, light ☀ sun. Vents are drawn as their glyph.
 
-## Current direction (2026-12-19)
+## Current direction (iteration 6 is current)
 
 - **Dark and light mode of one look**: dark = the night garden (glowing outlines), light = the botanical paper (ink outlines). Boards "Dark mode" and "Light mode" on the canvas.
 - **Food as shapes, not haze**: small resource glyphs on open ground. Shape + colour = which resource, size = how much. Haze was hard to read at a glance.
@@ -23,8 +23,13 @@ Exploration canvas: https://claude.ai/artifact/4bBESa7giMp7an6DmPq81f (top row: 
 | Species (top 8) | `#96c0fe #e58212 #b6f8d6 #bf7ee6 #ffe939 #86ab7a #f5b1b8 #bdc83a` | `#0f3bb7 #f87f02 #03b4e9 #870168 #695016 #737ef9 #ad6d42 #7c6495` |
 | Resources (G B P R O Y) | `#88f1a9 #3cbbf9 #806fcd #f07e8a #bd6710 #cbb80f` | `#447b19 #0e4391 #953cd1 #82182e #e57f4f #d0c047` |
 
-- **Open question**: territories filled with one dot per colony (taken from the dot garden, helps names and labels stand out) or a flat wash.
-- **Fonts**: not chosen. Samples on the canvas ("Type samples"). Avoid the overused AI defaults (Inter, Space Grotesk, DM Sans, Fraunces, Poppins, Montserrat…).
+- **Territories**: flat wash, no dots inside (decided 2026-12-22).
+- **Food is drawn only where the map shows open ground** (the smoothed territory shape), never inside a drawn territory. Empty cells inside a territory do hold food (decay, neighbours' output), but showing it there reads as "food inside a colony".
+- **Dark mode keeps the night garden's glow** (iteration 5): soft halo around each vent, a faint additive food haze for atmosphere under the food shapes, glowing territory outlines, event rings drawn additively. The haze is atmosphere only; the shapes carry the information.
+- **Vents**: a disc tinted with the vent's resource colour (not pure white), ring and glyph in that colour.
+- **Labels are outlined** (iteration 6). Light: white pill, ink outline, soft shadow; a near-white pill on the paper background had a 1.1:1 edge and disappeared. Dark: dark pill with a neutral pale outline (chosen over an outline in the species colour, 2026-12-24).
+- **Labels never cover a vent or the niche ring**: vents are reserved space; a label tries positions around its territory before it is dropped.
+- **Fonts** (decided 2026-12-24): Young Serif for titles, map labels and big numbers; Atkinson Hyperlegible Next for everything people read. Self-hosted. Samples on the canvas ("Type samples"). Avoid the overused AI defaults (Inter, Space Grotesk, DM Sans, Fraunces, Poppins, Montserrat…).
 
 ## Earlier candidate looks
 

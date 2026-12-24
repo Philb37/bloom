@@ -1,0 +1,156 @@
+/*
+ * Bloom design tokens: the only file with literal colours (enforced by scripts/check-ui.sh).
+ * Spec and usage: .claude/skills/bloom-ui/references/design-system.md
+ * Canvas code reads these through $lib/theme, never by copying values.
+ * Font files: fonts.css (self-hosted, web/static/fonts/).
+ *
+ * Dark mode is the default. Light mode: <html data-theme="light">.
+ * Species and resource palettes are measured for colour blindness (min OKLab ΔE ≈ 0.09
+ * under protan/deutan/tritan). Changing one value means re-running that check.
+ */
+
+:root {
+	color-scheme: dark;
+
+	/* Surfaces */
+	--bg: #14283f; /* map and page background */
+	--panel: #10223a; /* side panel, phone sheets */
+	--card: #182f4d;
+	--border: #24395a;
+	--card-border: #2d4669;
+
+	/* Text (contrast on --panel) */
+	--text: #eef5f0; /* 14.5:1 */
+	--text-muted: #aebdd0; /* 8.4:1 */
+	--accent: #b6f8d6; /* title, links, focus: 13.3:1 */
+	--count: #ffe939; /* countdown and big numbers: 12.9:1 */
+	--focus-ring: var(--accent);
+
+	/* Species: top 8 named on the map, colour slot assigned by the API and kept stable */
+	--species-1: #96c0fe;
+	--species-2: #e58212;
+	--species-3: #b6f8d6;
+	--species-4: #bf7ee6;
+	--species-5: #ffe939;
+	--species-6: #86ab7a;
+	--species-7: #f5b1b8;
+	--species-8: #bdc83a;
+	--species-other: #61788f; /* every species outside the top 8 */
+	--species-bot: #71808f;
+
+	/* Resource wheel, fixed order. Always shown with its glyph. */
+	--res-green: #88f1a9; /* circle */
+	--res-blue: #3cbbf9; /* square */
+	--res-purple: #806fcd; /* triangle */
+	--res-red: #f07e8a; /* diamond */
+	--res-orange: #bd6710; /* hexagon */
+	--res-yellow: #cbb80f; /* star */
+	--res-light: #f6f1c9; /* sun */
+	--glyph-stroke: transparent;
+
+	/* Map rendering */
+	--territory-fill-alpha: 0.3;
+	--territory-edge-alpha: 0.95;
+	--territory-edge: currentColor; /* dark: the species colour itself, with glow */
+	--map-glow: 1; /* 1 = additive glow (vent halos, food haze, outlines, event rings) */
+	--food-haze-alpha: 0.34; /* atmosphere only, the food glyphs carry the information */
+	--vent-disc-tint: 0.62; /* disc = resource colour mixed this far towards white */
+	--event-ring: #dfe9f3;
+	--label-bg: rgb(9 20 34 / 0.88);
+	--label-text: #f2f7f4;
+	--label-edge: rgb(223 233 243 / 0.6); /* neutral outline, same idea as light mode */
+	--label-shadow: transparent;
+
+	/* Type */
+	--font-display: 'Young Serif', Georgia, serif; /* title, map labels, big numbers */
+	--font-body: 'Atkinson Hyperlegible Next', system-ui, sans-serif; /* everything people read */
+	--weight-display: 400; /* Young Serif has a single weight */
+	--weight-body: 400;
+	--weight-strong: 700;
+
+	/* Type scale: big screen (1920×1080, read from ~3 m) */
+	--screen-title: 72px;
+	--screen-count: 52px;
+	--screen-number: 26px;
+	--screen-body: 21px;
+	--screen-small: 17px;
+	--screen-eyebrow: 15px; /* uppercase, letter-spacing 1.5px */
+	--map-label: 16px;
+
+	/* Type scale: phone (rem, follows the user's text size) */
+	--phone-title: 1.75rem;
+	--phone-heading: 1.25rem;
+	--phone-body: 1rem;
+	--phone-small: 0.875rem;
+
+	/* Space (4px base) */
+	--space-1: 4px;
+	--space-2: 8px;
+	--space-3: 12px;
+	--space-4: 16px;
+	--space-5: 24px;
+	--space-6: 32px;
+	--space-7: 44px;
+
+	/* Radius */
+	--radius-chip: 6px;
+	--radius-card: 14px;
+	--radius-pill: 999px;
+
+	/* Motion (reduced motion: events are not animated, the map stays static) */
+	--motion-ring: 1000ms; /* takeover ring */
+	--motion-ripple: 2400ms; /* new species */
+	--motion-vent: 2600ms; /* vent breathing period */
+	--motion-ui: 160ms;
+	--ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+
+	/* Touch */
+	--tap-min: 44px;
+}
+
+:root[data-theme='light'] {
+	color-scheme: light;
+
+	--bg: #f4efe3;
+	--panel: #efe8d8;
+	--card: #f8f4ea;
+	--border: #ddd2bb;
+	--card-border: #d6ccb4;
+
+	--text: #1f2a23; /* 12.2:1 */
+	--text-muted: #535f55; /* 5.5:1 */
+	--accent: #0f3bb7; /* 7.4:1 */
+	--count: #9a4a0c; /* 5.1:1 */
+
+	--species-1: #0f3bb7;
+	--species-2: #f87f02;
+	--species-3: #03b4e9;
+	--species-4: #870168;
+	--species-5: #695016;
+	--species-6: #737ef9;
+	--species-7: #ad6d42;
+	--species-8: #7c6495;
+	--species-other: #bdb6a4;
+	--species-bot: #cbc6b8;
+
+	--res-green: #447b19;
+	--res-blue: #0e4391;
+	--res-purple: #953cd1;
+	--res-red: #82182e;
+	--res-orange: #e57f4f;
+	--res-yellow: #d0c047;
+	--res-light: #b59a3c;
+	--glyph-stroke: #2c382e;
+
+	--territory-fill-alpha: 0.36;
+	--territory-edge-alpha: 0.62;
+	--territory-edge: rgb(44 56 46 / 0.85); /* ink outline */
+	--map-glow: 0;
+	--food-haze-alpha: 0;
+	--vent-disc-tint: 0.7;
+	--event-ring: #2c382e;
+	--label-bg: #ffffff;
+	--label-text: #1f2a23; /* 14.9:1 */
+	--label-edge: rgb(31 42 35 / 0.8); /* without it the pill was 1.1:1 against the paper */
+	--label-shadow: rgb(31 42 35 / 0.28);
+}

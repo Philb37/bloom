@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Bloom world map</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#0b101e}
+</style>
+</helmet>
+<div style="width: {{cssW}}px; height: {{cssH}}px; background: #0b101e">
+<canvas ref="{{setCanvas}}" role="img" aria-label="{{label}}" style="display: block; width: {{cssW}}px; height: {{cssH}}px; image-rendering: pixelated"></canvas>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"projection":{"editor":"enum","options":["top","iso"],"default":"top"},"seed":{"editor":"int","default":3,"min":1,"max":999},"speed":{"editor":"range","default":2,"min":1,"max":10,"step":1,"unit":" ticks"},"$preview":{"width":1440,"height":810}}'>
+const BLOOM_WORLD = (() => {
+// ==== BLOOM TOY WORLD (shared by the canvas artboards) ====
+const GW = 160, GH = 90, NC = 6;
+const WHEEL = [[104, 214, 92], [72, 160, 255], [176, 128, 255], [255, 86, 96], [255, 156, 64], [255, 218, 80]];
+const BG = [11, 16, 30];
+const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => (v + 0.5) / 16);
+let LIGHT_GAIN = 1.25, SHADE = 0.5, DEATH = 0.003;
+const N8 = [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]];
+
+function mulberry(a) {
+  return function () {
+    a |= 0; a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function hash(x, y) {
+  let h = (Math.imul(x, 374761393) + Math.imul(y, 668265263)) | 0;
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
+function vnoise(x, y, s) {
+  const gx = Math.floor(x / s), gy = Math.floor(y / s), fx = x / s - gx, fy = y / s - gy;
+  const a = hash(gx, gy), b = hash(gx + 1, gy), c = hash(gx, gy + 1), d = hash(gx + 1, gy + 1);
+  const ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy);
+  return a + (b - a) * ux + (c - a) * uy + (a - b - c + d) * ux * uy;
+}
+function hsl(h, s, l) {
+  h = (((h % 360) + 360) % 360) / 360;
+  const q = l < 0.5 ? l * (1 + s) : l + s - l * s, p = 2 * l - q;
+  const f = (t) => { t = (t + 1) % 1; return t < 1 / 6 ? p + (q - p) * 6 * t : t < 0.5 ? q : t < 2 / 3 ? p + (q - p) * (2 / 3 - t) * 6 : p; };
+  return [Math.round(f(h + 1 / 3) * 255), Math.round(f(h) * 255), Math.round(f(h - 1 / 3) * 255)];
+}
+// 6 tones, dark -> light, with hue shifting (shadows cool, highlights warm): the "not retro" part.
+function ramp(h, s) {
+  const L = [0.12, 0.18, 0.25, 0.33, 0.43, 0.56];
+  const S = [0.75, 0.85, 1, 1, 0.95, 0.8];
+  const green = h > 60 && h < 200;
+  return L.map((l, i) => hsl(h + (2.5 - i) * (green ? 9 : -6), s * S[i], l));
+}
+function mix(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
+const GROUND = [hsl(38, 0.28, 0.1), hsl(42, 0.26, 0.13), hsl(55, 0.24, 0.16), hsl(80, 0.26, 0.18)];
+
+function plant(w, k, x, y) {
+  for (let tries = 0; tries < 60; tries++) {
+    const cx = x != null ? x + Math.floor(w.rnd() * 9) - 4 : Math.floor(w.rnd() * GW);
+    const cy = y != null ? y + Math.floor(w.rnd() * 9) - 4 : Math.floor(w.rnd() * GH);
+    if (cx < 1 || cy < 1 || cx >= GW - 1 || cy >= GH - 1 || w.sp[cy * GW + cx] >= 0) continue;
+    for (const [dx, dy] of [[0, 0], ...N8]) {
+      const j = (cy + dy) * GW + cx + dx;
+      if (w.sp[j] < 0) { w.sp[j] = k; w.en[j] = 14; w.age[j] = 0; }
+    }
+    return;
+  }
+}
+
+function makeWorld(seed) {
+  const rnd = mulberry(seed), n = GW * GH;
+  const w = {
+    rnd, t: 0, sp: new Int16Array(n).fill(-1), en: new Float32Array(n), age: new Uint16Array(n),
+    res: Array.from({ length: NC }, () => new Float32Array(n)), tmp: new Float32Array(n),
+    species: [], vents: [], counts: [],
+  };
+  const hues = [112, 136, 158, 84, 172, 330, 22, 286, 98, 46];
+  for (let k = 0; k < 10; k++) {
+    w.species.push({ hue: hues[k], sat: 0.55, bot: false, diet: Math.floor(rnd() * NC), vig: 1 + rnd(), life: 90 + Math.floor(rnd() * 200), app: 1 + Math.floor(rnd() * 4), fert: 7 + rnd() * 8 });
+  }
+  w.species[0].diet = 6; w.species[3].diet = 6; w.species[7].diet = 6;
+  for (let c = 0; c < NC; c++) {
+    w.species.push({ hue: 95 + c * 9, sat: 0.13, bot: true, diet: c, vig: 1 + rnd() * 0.5, life: 110 + Math.floor(rnd() * 120), app: 2, fert: 10 });
+  }
+  for (let c = 0; c < NC; c++) {
+    w.vents.push({ x: 12 + Math.floor(((c % 3) + rnd() * 0.6) * (GW - 24) / 3), y: 14 + Math.floor((Math.floor(c / 3) + rnd() * 0.5) * (GH - 28) / 2), c });
+  }
+  w.species.forEach((s, k) => {
+    s.ramp = ramp(s.hue, s.sat);
+    s.flower = s.diet < NC ? WHEEL[s.diet] : null;
+    const v = s.diet < NC ? w.vents[s.diet] : null;
+    for (let m = 0; m < (s.bot ? 1 : 3); m++) plant(w, k, v && m === 0 ? v.x : null, v && m === 0 ? v.y : null);
+  });
+  for (let i = 0; i < 900; i++) step(w);
+  return w;
+}
+
+function step(w) {
+  const n = GW * GH, rnd = w.rnd, ns = w.species.length;
+  const counts = new Int32Array(ns);
+  const start = Math.floor(rnd() * n), stride = 7919;
+  for (let q = 0; q < n; q++) {
+    const i = (start + q * stride) % n, k = w.sp[i];
+    if (k < 0) continue;
+    const s = w.species[k];
+    let gain, crowd = 0;
+    const cx0 = i % GW, cy0 = (i / GW) | 0;
+    for (const [dx, dy] of N8) { const x = cx0 + dx, y = cy0 + dy; if (x >= 0 && y >= 0 && x < GW && y < GH && w.sp[y * GW + x] >= 0) crowd++; }
+    if (s.diet === 6) { gain = LIGHT_GAIN; w.res[0][i] += 0.5; }
+    else {
+      const r = w.res[s.diet], e = Math.min(s.app, r[i]);
+      r[i] -= e; gain = e * 2.4; w.res[(s.diet + 1) % NC][i] += e * 0.9;
+    }
+    w.en[i] += gain - (crowd >= 7 ? SHADE : 0) - (0.55 + 0.08 * s.app + 0.12 * s.vig);
+    w.age[i]++;
+    if (w.en[i] <= 0 || w.age[i] > s.life || rnd() < DEATH) {
+      w.sp[i] = -1; w.res[s.diet === 6 ? 0 : (s.diet + 1) % NC][i] += 1.5;
+      continue;
+    }
+    counts[k]++;
+    if (w.en[i] > s.fert) {
+      const d = N8[Math.floor(rnd() * 8)], x = (i % GW) + d[0], y = ((i / GW) | 0) + d[1];
+      if (x < 0 || y < 0 || x >= GW || y >= GH) continue;
+      const j = y * GW + x, o = w.sp[j];
+      if (o < 0) { w.sp[j] = k; w.en[i] *= 0.5; w.en[j] = w.en[i]; w.age[j] = 0; }
+      else if (o !== k) {
+        if (w.en[i] * s.vig > w.en[j] * w.species[o].vig * 1.5) { w.sp[j] = k; w.en[i] *= 0.5; w.en[j] = w.en[i]; w.age[j] = 0; }
+        else w.en[i] -= 1;
+      }
+    }
+  }
+  for (const v of w.vents) w.res[v.c][v.y * GW + v.x] += 220;
+  for (let c = 0; c < NC; c++) {
+    const r = w.res[c], t = w.tmp;
+    for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) {
+      const i = y * GW + x;
+      const sum = (x > 0 ? r[i - 1] : r[i]) + (x < GW - 1 ? r[i + 1] : r[i]) + (y > 0 ? r[i - GW] : r[i]) + (y < GH - 1 ? r[i + GW] : r[i]);
+      t[i] = Math.min(160, (r[i] * 0.6 + sum * 0.1) * 0.985);
+    }
+    w.res[c] = t; w.tmp = r;
+  }
+  w.t++;
+  if (w.t % 15 === 0) for (let k = 0; k < ns; k++) if (counts[k] === 0) { const s = w.species[k]; const v = s.bot ? w.vents[s.diet] : null; plant(w, k, v ? v.x : null, v ? v.y : null); }
+  w.counts = counts;
+}
+
+function put(d, p, c) { d[p * 4] = c[0]; d[p * 4 + 1] = c[1]; d[p * 4 + 2] = c[2]; d[p * 4 + 3] = 255; }
+function groundColor(w, cell, g, b) {
+  let rm = 0, rc = 0;
+  for (let c = 0; c < NC; c++) { const v = w.res[c][cell]; if (v > rm) { rm = v; rc = c; } }
+  let col = GROUND[Math.max(0, Math.min(3, Math.floor(g * 4 - 0.6)))];
+  const t = Math.min(1, rm / 70);
+  const q = Math.floor(t * 3 + b * 0.999) / 3; // dithered glow, 4 levels
+  if (q > 0) col = mix(col, WHEEL[rc], q * 0.5);
+  return col;
+}
+
+// ---- top-down 3/4: 3x3 art px per cell, height field + top-left light ----
+function renderTop(w, d, frame) {
+  const S = 3, AW = GW * S, AH = GH * S;
+  if (!w.top) {
+    const a = new Float32Array(AW * AH), g = new Float32Array(AW * AH);
+    for (let y = 0; y < AH; y++) for (let x = 0; x < AW; x++) { a[y * AW + x] = vnoise(x, y, 3.2) * 0.7 + vnoise(x, y, 1.3) * 0.3; g[y * AW + x] = vnoise(x + 999, y, 5); }
+    w.top = { a, g, h: new Float32Array(AW * AH), t: new Float32Array(AW * AH), k: new Int16Array(AW * AH) };
+  }
+  const { a, g, h, t, k: K } = w.top;
+  h.fill(0); K.fill(-1);
+  // each colony splats a leaf dome (jittered); overlapping domes of one species merge into a canopy
+  const R = 2.7, R2 = R * R;
+  for (let cy = 0; cy < GH; cy++) for (let cx = 0; cx < GW; cx++) {
+    const cell = cy * GW + cx, k = w.sp[cell];
+    if (k < 0) continue;
+    const ox = cx * S + 1 + (hash(cx, cy * 3 + 1) - 0.5) * 1.6, oy = cy * S + 1 + (hash(cx * 5 + 2, cy) - 0.5) * 1.6;
+    const top = 1.5 + Math.min(w.age[cell], 80) / 60 + hash(cx * 7, cy * 11) * 0.8;
+    for (let y = Math.floor(oy - R); y <= Math.ceil(oy + R); y++) for (let x = Math.floor(ox - R); x <= Math.ceil(ox + R); x++) {
+      if (x < 0 || y < 0 || x >= AW || y >= AH) continue;
+      const d2 = (x - ox) * (x - ox) + (y - oy) * (y - oy);
+      if (d2 > R2) continue;
+      const p = y * AW + x, hv = top + Math.sqrt(R2 - d2) * 0.9;
+      if (hv > h[p]) { h[p] = hv; K[p] = k; }
+    }
+  }
+  const H = (x, y) => (x < 0 || y < 0 || x >= AW || y >= AH ? 0 : h[y * AW + x]);
+  for (let y = 0; y < AH; y++) for (let x = 0; x < AW; x++) {
+    const p = y * AW + x, k = K[p], b = BAYER[(y & 3) * 4 + (x & 3)];
+    if (k >= 0) {
+      const s = w.species[k];
+      const lit = H(x + 1, y + 1) - H(x - 1, y - 1);
+      let idx = Math.floor(1.2 + lit * 0.9 + (h[p] - 3) * 0.45 + (a[p] - 0.5) * 0.9 + b);
+      const kr = x + 1 < AW ? K[p + 1] : k, kd = y + 1 < AH ? K[p + AW] : k;
+      const edge = kr !== k || kd !== k || (x > 0 && K[p - 1] !== k) || (y > 0 && K[p - AW] !== k);
+      if ((kr !== k && kr >= 0) || (kd !== k && kd >= 0)) idx -= 1;
+      idx = Math.max(0, Math.min(5, idx));
+      let col = s.ramp[idx];
+      const r = hash(x * 7 + k * 131, y * 13);
+      if (s.bot && edge && idx >= 2) col = [104, 110, 108];
+      else if (s.flower && idx >= 3 && r < 0.045) col = r < 0.018 ? mix(s.flower, [255, 255, 255], 0.35) : s.flower;
+      else if (!s.flower && idx === 5 && r < 0.12) col = [232, 240, 186];
+      put(d, p, col);
+    } else {
+      const cell = ((y / S) | 0) * GW + ((x / S) | 0);
+      let col = groundColor(w, cell, g[p], b);
+      const sh = H(x - 2, y - 3);
+      if (sh > 0.5) col = mix(col, [4, 6, 16], Math.min(0.65, sh * 0.13));
+      put(d, p, col);
+    }
+  }
+  for (const v of w.vents) drawVent(d, AW, v.x * S + 1, v.y * S + 1, WHEEL[v.c], frame);
+}
+
+function drawVent(d, AW, cx, cy, c, frame) {
+  for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) {
+    const r2 = dx * dx + dy * dy, p = (cy + dy) * AW + cx + dx;
+    if (r2 <= 2) put(d, p, mix(c, [255, 255, 255], r2 === 0 ? 0.75 : 0.4));
+    else if (r2 <= 5) put(d, p, c);
+    else if (r2 <= 10) put(d, p, mix([d[p * 4], d[p * 4 + 1], d[p * 4 + 2]], c, 0.55));
+  }
+  const a = (frame * 0.7) % (Math.PI * 2);
+  const sx = cx + Math.round(Math.cos(a) * 5), sy = cy + Math.round(Math.sin(a) * 5);
+  put(d, sy * AW + sx, [255, 255, 255]);
+}
+
+// ---- isometric: 4x2 art px diamond per cell, plants as raised columns ----
+const ISO = { TW: 4, AW: (GW + GH) * 2, AH: GW + GH + 14, OX: GH * 2 - 2, OY: 10 };
+function renderIso(w, d, frame) {
+  const { AW, AH, OX, OY } = ISO;
+  for (let p = 0; p < AW * AH; p++) put(d, p, BG);
+  const cols = [[1, 1], [0, 1], [0, 1], [1, 1]]; // per column: first, last ground row
+  for (let j = 0; j < GH; j++) for (let i = 0; i < GW; i++) {
+    const cell = j * GW + i, k = w.sp[cell], sx = OX + (i - j) * 2, sy = OY + (i + j);
+    let ht = 0, same = 0;
+    if (k >= 0) {
+      for (const [dx, dy] of N8) { const x = i + dx, y = j + dy; if (x >= 0 && y >= 0 && x < GW && y < GH && w.sp[y * GW + x] === k) same++; }
+      ht = 2 + Math.round(same * 0.35 + Math.min(w.age[cell], 80) / 40);
+    }
+    const s = k >= 0 ? w.species[k] : null;
+    for (let cx = 0; cx < 4; cx++) {
+      const [r0, r1] = cols[cx], x = sx + cx;
+      if (x < 0 || x >= AW) continue;
+      for (let row = r0 - ht; row <= r1; row++) {
+        const y = sy + row;
+        if (y < 0 || y >= AH) continue;
+        const b = BAYER[(y & 3) * 4 + (x & 3)], p = y * AW + x;
+        let col;
+        if (!s) col = groundColor(w, cell, vnoise(i * 4 + cx, j * 2 + row, 5), b);
+        else if (row <= r1 - ht) {
+          let idx = Math.floor(2.2 + (cx < 2 ? 0.8 : 0) + (r0 - ht === row ? 0.7 : 0) + (vnoise(i * 4 + cx, j * 2 + row, 2.5) - 0.5) * 2 + same * 0.08 + b);
+          idx = Math.max(0, Math.min(5, idx));
+          col = s.ramp[idx];
+          const r = hash(x * 7 + k * 131, y * 13);
+          if (s.flower && idx >= 3 && r < 0.06) col = s.flower;
+        } else col = s.ramp[cx < 2 ? 1 : 0];
+        if (s && s.bot && (cx === 0 || cx === 3) && row <= r1 - ht) col = [122, 128, 124];
+        put(d, p, col);
+      }
+    }
+  }
+  for (const v of w.vents) {
+    const sx = OX + (v.x - v.y) * 2 + 1, sy = OY + (v.x + v.y);
+    for (let yy = -7; yy <= 0; yy++) for (let xx = -1; xx <= 2; xx++) {
+      const x = sx + xx, y = sy + yy; if (x < 0 || y < 0 || x >= AW || y >= AH) continue;
+      put(d, y * AW + x, mix(WHEEL[v.c], [255, 255, 255], xx === 0 || xx === 1 ? 0.45 + (yy === -7 ? 0.3 : 0) : 0));
+    }
+    const fy = sy - 9 - ((frame >> 1) % 3);
+    if (fy >= 0) put(d, fy * AW + sx + (frame & 1), [255, 255, 255]);
+  }
+}
+// ==== END TOY WORLD ====
+return { makeWorld, step, renderTop, renderIso, ISO, GW, GH };
+})();
+
+class Component extends DCLogic {
+  componentDidMount() {
+    this.mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    this.onMq = () => this.loop();
+    this.mq.addEventListener('change', this.onMq);
+    this.reset();
+  }
+  componentDidUpdate(prev) {
+    if (prev.projection !== this.props.projection || prev.seed !== this.props.seed) this.reset();
+    else if (prev.speed !== this.props.speed) this.loop();
+  }
+  componentWillUnmount() {
+    clearInterval(this.timer);
+    if (this.mq) this.mq.removeEventListener('change', this.onMq);
+  }
+  proj() { return this.props.projection === 'iso' ? 'iso' : 'top'; }
+  size() { return this.proj() === 'iso' ? { aw: BLOOM_WORLD.ISO.AW, ah: BLOOM_WORLD.ISO.AH } : { aw: BLOOM_WORLD.GW * 3, ah: BLOOM_WORLD.GH * 3 }; }
+  reset() {
+    this.world = BLOOM_WORLD.makeWorld(this.props.seed ?? 3);
+    this.frame = 0;
+    this.draw();
+    this.loop();
+  }
+  loop() {
+    clearInterval(this.timer);
+    this.timer = null;
+    if (this.mq && this.mq.matches) return;
+    this.timer = setInterval(() => {
+      const n = Math.max(1, this.props.speed ?? 2);
+      for (let i = 0; i < n; i++) BLOOM_WORLD.step(this.world);
+      this.frame++;
+      this.draw();
+    }, 200);
+  }
+  draw() {
+    const c = this.canvas;
+    if (!c || !this.world) return;
+    const { aw, ah } = this.size();
+    if (c.width !== aw || c.height !== ah) { c.width = aw; c.height = ah; this.img = null; }
+    const ctx = c.getContext('2d');
+    if (!this.img) this.img = ctx.createImageData(aw, ah);
+    (this.proj() === 'iso' ? BLOOM_WORLD.renderIso : BLOOM_WORLD.renderTop)(this.world, this.img.data, this.frame);
+    ctx.putImageData(this.img, 0, 0);
+  }
+  renderVals() {
+    if (!this.setCanvas) this.setCanvas = (el) => { this.canvas = el; if (el) this.draw(); };
+    const { aw, ah } = this.size();
+    return {
+      setCanvas: this.setCanvas,
+      cssW: aw * 3,
+      cssH: ah * 3,
+      label: this.proj() === 'iso'
+        ? 'Isometric view of the living world: species grow as raised canopies around six glowing vents.'
+        : 'Top-down view of the living world: species grow as lit canopies around six glowing vents.',
+    };
+  }
+}
+</script>
+</body>
+</html>

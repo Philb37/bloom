@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Bloom colour-blind check</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;700&family=Funnel+Display:wght@500;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 1920px; height: 1080px; display: flex; font-family: 'Atkinson Hyperlegible Next', system-ui, sans-serif">
+<sc-for list="{{modes}}" as="m" hint-placeholder-count="2">
+<div style="width: 960px; height: 1080px; box-sizing: border-box; padding: 56px; display: flex; flex-direction: column; gap: 22px; background: {{m.bg}}; color: {{m.text}}">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<h1 style="margin: 0; font-family: 'Funnel Display', system-ui, sans-serif; font-weight: 800; font-size: 40px; line-height: 1.1">{{m.title}}</h1>
+<p style="margin: 0; font-size: 18px; line-height: 1.4; color: {{m.muted}}">{{m.summary}}</p>
+</div>
+<div style="display: flex; gap: 20px; padding-left: 156px; font-size: 14px; font-weight: 700; text-transform: uppercase; letter-spacing: 1.2px; color: {{m.muted}}">
+<span style="width: 422px">Top 8 species</span><span>Resources</span>
+</div>
+<sc-for list="{{m.rows}}" as="r" hint-placeholder-count="4">
+<div style="display: flex; align-items: center; gap: 20px">
+<div style="width: 136px; flex-shrink: 0; display: flex; flex-direction: column; gap: 2px">
+<span style="font-size: 18px; font-weight: 700">{{r.label}}</span>
+<span style="font-size: 14px; color: {{m.muted}}">{{r.detail}}</span>
+</div>
+<div style="display: flex; gap: 10px; width: 422px">
+<sc-for list="{{r.species}}" as="s" hint-placeholder-count="8">
+<div style="width: 44px; height: 44px; border-radius: 50%; background: {{s.c}}"></div>
+</sc-for>
+</div>
+<div style="display: flex; gap: 8px; align-items: center">
+<sc-for list="{{r.wheel}}" as="g" hint-placeholder-count="6">
+<svg width="32" height="32" viewBox="0 0 20 20" aria-hidden="true"><path d="{{g.d}}" fill="{{g.c}}" stroke="{{m.glyphStroke}}" stroke-width="0.8"></path></svg>
+</sc-for>
+</div>
+</div>
+</sc-for>
+<div style="margin-top: 14px; padding-top: 22px; border-top: 1px solid {{m.rule}}; display: flex; flex-direction: column; gap: 14px">
+<span style="font-size: 14px; font-weight: 700; text-transform: uppercase; letter-spacing: 1.2px; color: {{m.muted}}">Before: the first palettes, same simulation</span>
+<div style="display: flex; align-items: center; gap: 20px">
+<div style="width: 136px; flex-shrink: 0; display: flex; flex-direction: column; gap: 2px">
+<span style="font-size: 18px; font-weight: 700">{{m.before.label}}</span>
+<span style="font-size: 14px; color: {{m.muted}}">{{m.before.detail}}</span>
+</div>
+<div style="display: flex; gap: 10px; width: 422px">
+<sc-for list="{{m.before.species}}" as="s" hint-placeholder-count="8">
+<div style="width: 44px; height: 44px; border-radius: 50%; background: {{s.c}}"></div>
+</sc-for>
+</div>
+<div style="display: flex; gap: 8px; align-items: center">
+<sc-for list="{{m.before.wheel}}" as="g" hint-placeholder-count="6">
+<svg width="32" height="32" viewBox="0 0 20 20" aria-hidden="true"><path d="{{g.d}}" fill="{{g.c}}" stroke="{{m.glyphStroke}}" stroke-width="0.8"></path></svg>
+</sc-for>
+</div>
+</div>
+</div>
+<div style="flex-grow: 1"></div>
+<p style="margin: 0; font-size: 15px; line-height: 1.45; color: {{m.muted}}">{{m.note}}</p>
+</div>
+</sc-for>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const M = {
+      protan: [[0.152286, 1.052583, -0.204868], [0.114503, 0.786281, 0.099216], [-0.003882, -0.048116, 1.051998]],
+      deutan: [[0.367322, 0.860646, -0.227968], [0.280085, 0.672501, 0.047413], [-0.01182, 0.04294, 0.968881]],
+      tritan: [[1.255528, -0.076749, -0.178779], [-0.078411, 0.930809, 0.147602], [0.004733, 0.691367, 0.3039]],
+    };
+    const lin = (c) => { c /= 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
+    const gam = (c) => { c = Math.min(1, Math.max(0, c)); c = c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055; return Math.round(c * 255).toString(16).padStart(2, '0'); };
+    const sim = (hex, k) => {
+      if (!k) return hex;
+      const n = parseInt(hex.slice(1), 16), v = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map(lin);
+      return '#' + M[k].map((r) => gam(r[0] * v[0] + r[1] * v[1] + r[2] * v[2])).join('');
+    };
+    const G = ['M10 3a7 7 0 1 0 0.001 0Z', 'M4 4h12v12H4Z', 'M10 3l8 14H2Z', 'M10 2l8 8-8 8-8-8Z', 'M6 3h8l4 7-4 7H6l-4-7Z', 'M10 2l2.4 5.2 5.6.6-4.2 3.8 1.2 5.6L10 14.4 5 17.2l1.2-5.6L2 7.8l5.6-.6Z'];
+    const row = (label, detail, k, species, wheel) => ({ label, detail, species: species.map((h) => ({ c: sim(h, k) })), wheel: wheel.map((h, i) => ({ c: sim(h, k), d: G[i] })) });
+    const rows = (sp, wh) => [
+      row('Normal vision', 'reference', null, sp, wh),
+      row('Protanopia', 'no red cones', 'protan', sp, wh),
+      row('Deuteranopia', 'no green cones', 'deutan', sp, wh),
+      row('Tritanopia', 'no blue cones', 'tritan', sp, wh),
+    ];
+    const dark = { sp: ['#96c0fe', '#e58212', '#b6f8d6', '#bf7ee6', '#ffe939', '#86ab7a', '#f5b1b8', '#bdc83a'], wh: ['#88f1a9', '#3cbbf9', '#806fcd', '#f07e8a', '#bd6710', '#cbb80f'] };
+    const light = { sp: ['#0f3bb7', '#f87f02', '#03b4e9', '#870168', '#695016', '#737ef9', '#ad6d42', '#7c6495'], wh: ['#447b19', '#0e4391', '#953cd1', '#82182e', '#e57f4f', '#d0c047'] };
+    const night = { sp: ['#7cf2a8', '#5fe3e0', '#7ab8ff', '#b79cff', '#ff8fc8', '#ff8a6b', '#ffc96b', '#c8f56a'], wh: ['#6dff8a', '#4db5ff', '#c08cff', '#ff5c78', '#ffa04d', '#ffe066'] };
+    const paper = { sp: ['#5aa05a', '#3a9a95', '#4a8fd0', '#7d6bc9', '#d0608f', '#e0664a', '#d9a23a', '#9aa83a'], wh: ['#7fc46a', '#6fa8e0', '#a58ad8', '#e8737f', '#f0a060', '#e8c950'] };
+    return {
+      modes: [
+        {
+          bg: '#14283f', text: '#eef5f0', muted: '#aebdd0', rule: '#2d4669', glyphStroke: 'none',
+          title: 'Dark mode palette',
+          summary: 'Closest pair of species colours, measured in each simulation: 0.13 normal · 0.10 protanopia · 0.09 deuteranopia · 0.09 tritanopia (0.05 is roughly the limit for telling two colours apart).',
+          rows: rows(dark.sp, dark.wh),
+          before: row('Deuteranopia', 'night palette', 'deutan', night.sp, night.wh),
+          note: 'The first night palette dropped to 0.013 for deuteranopia: the blue and lilac species became the same colour, and the blue and purple resources too. Resource shapes still tell all six apart.',
+        },
+        {
+          bg: '#f4efe3', text: '#1f2a23', muted: '#535f55', rule: '#d6ccb4', glyphStroke: '#2c382e',
+          title: 'Light mode palette',
+          summary: 'Closest pair of species colours, measured in each simulation: 0.15 normal · 0.11 protanopia · 0.11 deuteranopia · 0.11 tritanopia.',
+          rows: rows(light.sp, light.wh),
+          before: row('Protanopia', 'paper palette', 'protan', paper.sp, paper.wh),
+          note: 'The first paper palette dropped to 0.013 for protanopia (ochre and olive merged). Simulation: Machado 2009, full severity. Distances in OKLab.',
+        },
+      ],
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -7,7 +7,7 @@ description: Bloom's Rust rulebook — hexagonal-lite crate layout, a pure and d
 
 Pair with the global `rust-best-practices` skill for idioms. This skill covers what is specific to Bloom. Rules and numbers come from `food-web-concept.md`; when code and concept disagree, point it out instead of silently "fixing" either.
 
-Who writes the Rust is **not decided yet** (see `CLAUDE.md`). Until it is, review and explain freely, but ask before writing Rust.
+The Rust is written by both the user and Claude (see `CLAUDE.md`). Review and explain freely, but **get the user's confirmation before writing or changing any Rust**, for each change.
 
 ## Crates and dependency rule
 
@@ -19,7 +19,7 @@ Who writes the Rust is **not decided yet** (see `CLAUDE.md`). Until it is, revie
 | `bloom-server` (`crates/server`) | Composition root on **axum**: routes, sessions/cookies, SSE feeds (`axum::response::Sse`), tick loop, snapshot store, static `web/build` (`tower-http` `ServeDir` with SPA fallback) | game, sim, api-types |
 | `bloom-balance` (`crates/balance`) | Headless CLI: config + seed + N ticks → stats (CSV/JSON) | game, sim |
 
-"Hexagonal-lite" means: the core is pure and the shell is thin, **without** a port for everything. Add a trait only where two real implementations exist (e.g. `SnapshotStore`: file in prod, in-memory in tests). Time and randomness are **values passed in**, not traits.
+"Hexagonal-lite" means: the core is pure and the shell is thin, **without** a port for everything. Add a trait only where two real implementations exist (e.g. `SnapshotStore`: Postgres in prod, in-memory in tests). Time and randomness are **values passed in**, not traits.
 
 ## The rules
 
@@ -36,6 +36,13 @@ Who writes the Rust is **not decided yet** (see `CLAUDE.md`). Until it is, revie
 7. **Bots follow the same rules**: they go through the same action path as players, with a bot flag used only for display and leaderboard filtering.
 8. **The server is thin.** Handlers parse → call `game` → map to DTOs. Shared handles (action sender, frame receivers, config) go in axum `State`. The tick loop owns the world (no lock around it). It receives actions through a channel and publishes frames to the SSE feeds through a broadcast/watch channel. CPU work of a tick runs off the async executor if it ever gets heavy.
 9. **Errors**: `thiserror` enums in `game` that map 1:1 to the error codes the UI knows (`cooldown_active`, `cell_occupied`, `over_budget`, …). No `unwrap` outside tests.
+
+10. **Persistence: store the inputs, not the world** (Postgres, `server` only).
+    - **Action log**: every input that changes the world, with the **tick it is applied at** (assigned by the tick loop when it dequeues the action, never the phone's clock) and a sequence number for the order within that tick. Inputs = player actions, admin actions, and anything else from outside the core (e.g. the active-player count if bot scaling uses it). Only accepted actions are logged; a replay applies them without re-validating.
+    - **Snapshot every 60 ticks**: the full world (RNG included), binary (`serde` + a compact format + compression, in a `bytea`), tagged with the sim version and a hash of the config. Not one per input: the tick in the log already says when each input happened.
+    - **Per tick**: state hash and the `now` passed to `game` (8 + 8 bytes), so a replay is exact and divergence is caught.
+    - Recovery = last snapshot + replay the log from that tick. Replay anything later = nearest snapshot + simulate forward.
+    - Freeze: at the configured date-time the tick loop stops, the leaderboard is final, actions are refused.
 
 ## Testing
 

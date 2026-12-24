@@ -29,6 +29,10 @@ case "$file" in
     ;;
 esac
 
+if [ "$file" = "$ROOT/web/src/lib/styles/tokens.css" ]; then
+  cvd="$(cd "$ROOT" && node design/prototype/cvd/cvd.cjs 2>&1)" || problems+=$'colour-blind check (palettes too close, see design/README.md):\n'"$cvd"$'\n'
+fi
+
 if [ -n "$problems" ]; then
   printf 'Checks failed for %s — fix them (or justify each one) before moving on:\n\n%s' "${file#"$ROOT"/}" "$problems" >&2
   exit 2

@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Bloom big screen, light mode, iteration 5</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;700&family=Young+Serif&family=DM+Sans:wght@400;500;700&family=Funnel+Display:wght@500;800&family=Fraunces:ital,wght@0,600;1,600&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 1920px; height: 1080px">
+<dc-import name="Garden" look="light3" seed="{{seed}}" speed="{{speed}}" hint-size="1920px,1080px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"seed":{"editor":"int","default":3,"min":1,"max":999},"speed":{"editor":"range","default":2,"min":1,"max":10,"step":1,"unit":" ticks"},"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { seed: this.props.seed ?? 3, speed: this.props.speed ?? 2 };
+  }
+}
+</script>
+</body>
+</html>

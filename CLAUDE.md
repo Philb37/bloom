@@ -11,7 +11,7 @@ There is no backend yet. The goal is to see and iterate on the design: big scree
 ## Who writes what
 
 - **Svelte UI (`web/`)**: written by Claude, following the `bloom-ui` skill.
-- **Rust (`crates/**`)**: **not decided yet** (user by hand, Claude, or mixed). Until the user decides, do not write Rust without asking. Reviewing and explaining are always fine (`rust-reviewer`).
+- **Rust (`crates/**`)**: **written by both** the user and Claude. Claude writes Rust **only after the user confirms** that specific change (ask first, every time). Reviewing and explaining are always fine (`rust-reviewer`).
 
 ## Architecture (hexagonal-lite)
 

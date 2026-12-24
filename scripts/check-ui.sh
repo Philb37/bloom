@@ -14,7 +14,7 @@ fail=0
 
 check() { # $1 title, $2 hint, $3 regex of lines to ignore ('' = none), rest: grep args
   local title="$1" hint="$2" ignore="$3"; shift 3
-  local out; out="$(grep -rnE "${INC[@]}" "${EXCL[@]}" "$@" "${TARGETS[@]}" 2>/dev/null)"
+  local out; out="$(grep -rnHE "${INC[@]}" "${EXCL[@]}" "$@" "${TARGETS[@]}" 2>/dev/null)"
   [ -n "$ignore" ] && out="$(grep -vE "$ignore" <<<"$out")"
   if [ -n "$out" ]; then
     printf '\n✗ %s\n  → %s\n%s\n' "$title" "$hint" "$(sed 's/^/    /' <<<"$out" | cut -c1-200)"

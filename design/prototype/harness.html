@@ -1,0 +1,12 @@
+<!doctype html><html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;700&family=Young+Serif&family=DM+Sans:wght@400;600&family=Fraunces:ital,wght@0,600;1,600&family=Inter:wght@400;600&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
+<style>body{margin:0}canvas{display:block;width:1440px;height:810px}</style></head><body>
+<canvas id="c"></canvas>
+<script src="garden.js"></script>
+<script>
+const look = location.hash.slice(1) || 'dark4'; // iteration 6 (current): dark4, light4
+const r = BloomGarden.createRenderer(document.getElementById('c'), look, { reducedMotion: () => false });
+const t0 = performance.now(); r.reset(3); console.log('reset ms', performance.now() - t0);
+let n = 0; const iv = setInterval(() => { const t = performance.now(); r.advance(2); n++; if (n === 3) console.log('advance ms', performance.now() - t, JSON.stringify(r.stats()).slice(0, 300)); }, 300);
+(function loop(now){ r.frame(now); requestAnimationFrame(loop); })(performance.now());
+</script></body></html>
